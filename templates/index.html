@@ -1,0 +1,65 @@
+<!-- Jinja2 templates will receive data from Flask(application.py) and render it into HTML as we can't connect directly a py & html file -->
+<!-- It is a bridge between the Python backend and the HTML frontend -->
+<!-- It is the main template that will display the results of the model training and evaluation. -->
+
+<!DOCTYPE html>
+<html lang="en">    
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href="/static/style.css">
+    <title>Smart Mfg M/c Efficiency Prediction</title>
+</head>
+
+<body>
+    <h1>Model Prediction</h1>
+
+    <form method="post" action="/">
+        {% for feature in features %}
+            <label for="{{ feature }}">{{ feature }}</label>
+            <input id="{{ feature }}" type="text" name="{{ feature }}" required>
+            <br><br>
+        {% endfor %}
+
+        <button type="submit">Predict</button>
+    </form>
+
+    <div id="result">
+        {% if prediction %}
+            <h2>Predicted Efficiency: {{ prediction }}</h2>
+        {% endif %}
+    </div>
+
+    <script>
+    const form = document.querySelector('form');
+    const resultDiv = document.getElementById('result');
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const inputs = form.querySelectorAll('input[name]');
+        const payload = {};
+        inputs.forEach(i => {
+            const name = i.name;
+            const raw = i.value;
+            const num = Number(raw);
+            payload[name] = raw === '' ? null : (Number.isNaN(num) ? raw : num);
+        });
+
+        try {
+            const res = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (res.ok) {
+                resultDiv.innerHTML = `<h2>Predicted Efficiency: ${data.predicted_label}</h2>`;
+            } else {
+                resultDiv.innerHTML = `<h2>Error: ${data.detail || JSON.stringify(data)}</h2>`;
+            }
+        } catch (err) {
+            resultDiv.innerHTML = `<h2>Error: ${err.message}</h2>`;
+        }
+    });
+    </script>
+</body>
+</html>
